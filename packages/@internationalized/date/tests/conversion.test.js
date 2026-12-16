@@ -537,6 +537,46 @@ describe('CalendarDate conversion', function () {
         let date = new CalendarDate(new PersianCalendar(), 1403, 12, 30);
         expect(toCalendar(date, new GregorianCalendar())).toEqual(new CalendarDate(2025, 3, 20));
       });
+
+      it('moves the leap day of a corrected year to the following year', function () {
+        // The 33-year rule makes 1502 a leap year, but the astronomical calendar
+        // (and ICU 77+) moves its leap day to 1503.
+        let calendar = new PersianCalendar();
+        expect(calendar.getDaysInMonth(new CalendarDate(calendar, 1502, 12, 1))).toBe(29);
+        expect(calendar.getDaysInMonth(new CalendarDate(calendar, 1503, 12, 1))).toBe(30);
+
+        expect(toCalendar(new CalendarDate(2124, 3, 19), calendar)).toEqual(
+          new CalendarDate(calendar, 1502, 12, 29)
+        );
+        expect(toCalendar(new CalendarDate(2124, 3, 20), calendar)).toEqual(
+          new CalendarDate(calendar, 1503, 1, 1)
+        );
+        expect(toCalendar(new CalendarDate(2124, 3, 21), calendar)).toEqual(
+          new CalendarDate(calendar, 1503, 1, 2)
+        );
+        expect(toCalendar(new CalendarDate(2125, 3, 20), calendar)).toEqual(
+          new CalendarDate(calendar, 1503, 12, 30)
+        );
+
+        expect(toCalendar(new CalendarDate(calendar, 1503, 1, 1), new GregorianCalendar())).toEqual(
+          new CalendarDate(2124, 3, 20)
+        );
+        expect(
+          toCalendar(new CalendarDate(calendar, 1503, 12, 30), new GregorianCalendar())
+        ).toEqual(new CalendarDate(2125, 3, 20));
+      });
+
+      it('handles the last corrected year', function () {
+        let calendar = new PersianCalendar();
+        expect(calendar.getDaysInMonth(new CalendarDate(calendar, 2987, 12, 1))).toBe(29);
+        expect(calendar.getDaysInMonth(new CalendarDate(calendar, 2988, 12, 1))).toBe(30);
+        expect(toCalendar(new CalendarDate(3609, 3, 20), calendar)).toEqual(
+          new CalendarDate(calendar, 2988, 1, 1)
+        );
+        expect(toCalendar(new CalendarDate(3610, 3, 20), calendar)).toEqual(
+          new CalendarDate(calendar, 2988, 12, 30)
+        );
+      });
     });
 
     describe('hebrew', function () {

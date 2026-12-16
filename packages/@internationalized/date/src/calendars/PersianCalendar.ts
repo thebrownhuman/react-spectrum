@@ -15,7 +15,6 @@
 
 import {AnyCalendarDate, Calendar, CalendarIdentifier} from '../types';
 import {CalendarDate} from '../CalendarDate';
-import {mod} from '../utils';
 
 const PERSIAN_EPOCH = 1948320;
 
@@ -35,6 +34,33 @@ const MONTH_START = [
   336 // Esfand
 ];
 
+// The 33-year arithmetic rule disagrees with the astronomical calendar for 78 years
+// between 1502 and 2987 AP. In each of these years, the leap day the rule assigns
+// belongs to the following year instead. This matches ICU4C (since ICU 77) and ICU4X.
+// The years form runs 33 years apart, stored as pairs of [first year, number of years].
+const NON_LEAP_CORRECTION = [1502, 1, 1601, 43, 2059, 1, 2158, 26, 2748, 2, 2847, 5];
+
+function isNonLeapCorrection(year: number): boolean {
+  for (let i = 0; i < NON_LEAP_CORRECTION.length; i += 2) {
+    let offset = year - NON_LEAP_CORRECTION[i];
+    if (offset >= 0 && offset % 33 === 0 && offset / 33 < NON_LEAP_CORRECTION[i + 1]) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+// Number of days from the epoch to the start of the given year.
+function daysBeforeYear(year: number): number {
+  let days = 365 * (year - 1) + Math.floor((8 * year + 21) / 33);
+  if (isNonLeapCorrection(year - 1)) {
+    days--;
+  }
+
+  return days;
+}
+
 /**
  * The Persian calendar is the main calendar used in Iran and Afghanistan. It has 12 months
  * in each year, the first 6 of which have 31 days, and the next 5 have 30 days. The 12th month
@@ -47,7 +73,12 @@ export class PersianCalendar implements Calendar {
   fromJulianDay(jd: number): CalendarDate {
     let daysSinceEpoch = jd - PERSIAN_EPOCH;
     let year = 1 + Math.floor((33 * daysSinceEpoch + 3) / 12053);
-    let farvardin1 = 365 * (year - 1) + Math.floor((8 * year + 21) / 33);
+    // The 33-year rule's estimate is one year too low on the first day after a corrected year.
+    if (daysSinceEpoch >= daysBeforeYear(year + 1)) {
+      year++;
+    }
+
+    let farvardin1 = daysBeforeYear(year);
     let dayOfYear = daysSinceEpoch - farvardin1;
     let month = dayOfYear < 216 ? Math.floor(dayOfYear / 31) : Math.floor((dayOfYear - 6) / 30);
     let day = dayOfYear - MONTH_START[month] + 1;
@@ -55,7 +86,7 @@ export class PersianCalendar implements Calendar {
   }
 
   toJulianDay(date: AnyCalendarDate): number {
-    let jd = PERSIAN_EPOCH - 1 + 365 * (date.year - 1) + Math.floor((8 * date.year + 21) / 33);
+    let jd = PERSIAN_EPOCH - 1 + daysBeforeYear(date.year);
     jd += MONTH_START[date.month - 1];
     jd += date.day;
     return jd;
@@ -74,8 +105,7 @@ export class PersianCalendar implements Calendar {
       return 30;
     }
 
-    let isLeapYear = mod(25 * date.year + 11, 33) < 8;
-    return isLeapYear ? 30 : 29;
+    return daysBeforeYear(date.year + 1) - daysBeforeYear(date.year) - MONTH_START[11];
   }
 
   getMaximumMonthsInYear(): number {
