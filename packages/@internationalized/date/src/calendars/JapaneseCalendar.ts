@@ -18,8 +18,10 @@ import {CalendarDate} from '../CalendarDate';
 import {GregorianCalendar} from './GregorianCalendar';
 import {Mutable} from '../utils';
 
+// Era start dates in the gregorian calendar. Meiji began on 1868-09-08 in the Japanese lunisolar
+// calendar, which is 1868-10-23 in the gregorian calendar.
 const ERA_START_DATES = [
-  [1868, 9, 8],
+  [1868, 10, 23],
   [1912, 7, 30],
   [1926, 12, 25],
   [1989, 1, 8],

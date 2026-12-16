@@ -17,6 +17,8 @@ import {
   CopticCalendar,
   EthiopicAmeteAlemCalendar,
   EthiopicCalendar,
+  getMinimumDayInMonth,
+  getMinimumMonthInYear,
   GregorianCalendar,
   HebrewCalendar,
   IndianCalendar,
@@ -290,6 +292,22 @@ describe('CalendarDate conversion', function () {
         );
       });
 
+      it('starts the meiji era on 1868-10-23 in the gregorian calendar', function () {
+        let date = new CalendarDate(1868, 10, 23);
+        expect(toCalendar(date, new JapaneseCalendar())).toEqual(
+          new CalendarDate(new JapaneseCalendar(), 'meiji', 1, 10, 23)
+        );
+
+        // 1868-09-08 is the start of the era in the Japanese lunisolar calendar, not the gregorian one.
+        date = new CalendarDate(new JapaneseCalendar(), 'meiji', 1, 9, 8);
+        expect(date).toEqual(new CalendarDate(new JapaneseCalendar(), 'meiji', 1, 10, 23));
+        expect(toCalendar(date, new GregorianCalendar())).toEqual(new CalendarDate(1868, 10, 23));
+
+        date = new CalendarDate(new JapaneseCalendar(), 'meiji', 1, 10, 25);
+        expect(getMinimumMonthInYear(date)).toBe(10);
+        expect(getMinimumDayInMonth(date)).toBe(23);
+      });
+
       it('returns the correct number of days for leap and non-leap years', function () {
         let date = new CalendarDate(new JapaneseCalendar(), 'reiwa', 4, 2, 5);
         expect(date.calendar.getDaysInMonth(date)).toBe(28);
@@ -301,7 +319,7 @@ describe('CalendarDate conversion', function () {
       it('constrains dates outside supported eras', function () {
         let date = new CalendarDate(1700, 4, 30);
         expect(toCalendar(date, new JapaneseCalendar())).toEqual(
-          new CalendarDate(new JapaneseCalendar(), 'meiji', 1, 9, 30)
+          new CalendarDate(new JapaneseCalendar(), 'meiji', 1, 10, 30)
         );
       });
     });
