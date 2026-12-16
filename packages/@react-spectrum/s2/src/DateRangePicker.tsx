@@ -110,6 +110,7 @@ export const DateRangePicker = /*#__PURE__*/ (forwardRef as forwardRefType)(
       <AriaDateRangePicker
         ref={ref}
         isRequired={isRequired}
+        placeholderValue={placeholderValue}
         {...dateFieldProps}
         style={UNSAFE_style}
         className={
